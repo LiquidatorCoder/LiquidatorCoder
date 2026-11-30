@@ -4,11 +4,12 @@
     "morph_route": "0.1.3",
     "flywheel_carousel": "0.1.0",
     "flutter_mesh_transform": "0.1.2",
+    "arsenal": "0.1.2",
     "flip_card_swiper": "2.2.0",
     "flutter_debug_tools": "2.0.5",
     "better_textfield": "0.0.2"
   },
   "prism_stars": 681,
-  "contributions": 13240,
+  "contributions": 13374,
   "prism_downloads": "250k+"
 }

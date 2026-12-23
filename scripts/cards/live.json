@@ -1,6 +1,6 @@
 {
   "versions": {
-    "bubbles_sheet": "0.8.1",
+    "bubbles_sheet": "0.8.2",
     "morph_route": "0.3.0",
     "flywheel_carousel": "0.1.0",
     "flutter_mesh_transform": "0.1.2",
@@ -9,7 +9,7 @@
     "flutter_debug_tools": "2.0.5",
     "better_textfield": "0.0.2"
   },
-  "prism_stars": 684,
-  "contributions": 18392,
+  "prism_stars": 685,
+  "contributions": 18730,
   "prism_downloads": "250k+"
 }

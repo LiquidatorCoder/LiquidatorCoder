@@ -1,15 +1,15 @@
 {
   "versions": {
-    "bubbles_sheet": "0.8.2",
-    "morph_route": "0.3.0",
-    "flywheel_carousel": "0.1.0",
-    "flutter_mesh_transform": "0.1.2",
-    "arsenal": "0.1.2",
-    "flip_card_swiper": "2.2.0",
-    "flutter_debug_tools": "2.0.5",
+    "bubbles_sheet": "0.10.1",
+    "morph_route": "0.4.0",
+    "flywheel_carousel": "0.2.0",
+    "flutter_mesh_transform": "0.2.0",
+    "arsenal": "0.2.0",
+    "flip_card_swiper": "2.3.0",
+    "flutter_debug_tools": "2.1.0",
     "better_textfield": "0.0.2"
   },
   "prism_stars": 685,
-  "contributions": 18730,
+  "contributions": 19381,
   "prism_downloads": "250k+"
 }

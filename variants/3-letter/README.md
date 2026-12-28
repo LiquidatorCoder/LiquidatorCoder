@@ -4,7 +4,7 @@
 
 I build mobile apps from zero, mostly in Flutter. My favourite part is when the product doesn't exist yet and nobody agrees on what it should be.
 
-Right now that product is **[edie](https://edie.video)**, a video editor where you describe the cut and get a real timeline back. I make it at Leverage Life Labs, the company I started in Bengaluru this year. Before that I spent more than three years at CRED, and co-built Prism, a wallpaper app with 250k+ downloads.
+Right now that product is **[edie](https://edie.video)**, a video editor where you describe the cut and get a real timeline back. I make it at Leverage Life Labs, the company I started in Bengaluru this year. Before that I spent more than three years at CRED, and with Hash Studios I made Prism, a wallpaper app with 250k+ downloads.
 
 I take on freelance and early-stage work. **[Write to me](https://abhaymaurya.com/contact)**, or look around [my portfolio](https://abhaymaurya.com), which is a working iPhone.
 

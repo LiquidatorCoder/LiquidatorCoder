@@ -31,12 +31,16 @@ rows = [
     "<h2>Products</h2>",
     img("product-edie", 420) + img("product-splitfast", 210) + img("product-fluttertune", 210),
     img("product-croomfs", 210) + img("product-turnitgenz", 210) + img("product-hashstudios", 420),
+    "<h2>Open source</h2>",
+    "".join(img(f"oss-{k}", 210) for k in ("prism", "elearn", "odin", "codeturtle")),
     "<h2>Flutter packages</h2>",
     "".join(img(f"pkg-{k}", 210) for k in ("bubbles_sheet", "morph_route", "flywheel_carousel", "flutter_mesh_transform")),
     "".join(img(f"pkg-{k}", 210) for k in ("arsenal", "flip_card_swiper", "flutter_debug_tools", "better_textfield")),
     "<h2>Writing</h2><ul><li><a href='#'>Creating a smooth stacked cards animation in Flutter</a></li>"
     "<li><a href='#'>Building your first app in Flutter</a></li><li><a href='#'>Effective Skeleton Loader in Flutter</a></li>"
     "<li><a href='#'>Making your first game in Kivy &amp; Python</a></li></ul>",
+    "<h2>Activity</h2>",
+    img("activity", 840),
 ]
 
 # chips have their intrinsic width; drop the width attribute for them

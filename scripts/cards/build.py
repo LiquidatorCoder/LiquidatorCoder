@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import copy
 import io
 import json
 import os
@@ -58,9 +59,21 @@ PACKAGES = [
     ("better_textfield", "better_textfield", "Text fields that size themselves properly."),
 ]
 
+OPEN_SOURCE = [
+    # key, repo, name, description
+    ("prism", "Hash-Studios/Prism", "Prism", "Wallpapers and home screen setups for Android and iOS."),
+    ("elearn", "Hash-Studios/e-learning-app", "E-Learn", "Video lessons, a planner and leaderboards for Android."),
+    ("odin", "odinapp/odin", "Odin", "End-to-end encrypted file sharing. One link, no account."),
+    ("codeturtle", "LiquidatorCoder/codeturtle", "CodeTurtle", "PR reviews from the AI subscriptions you already pay for."),
+]
+MIN_STARS = 10  # below this the star pill is left off
+
 DEFAULT_LIVE = {
     "versions": {},
-    "prism_stars": 662,
+    "stars": {},
+    "weeks": [],
+    "current_streak": 0,
+    "longest_streak": 0,
     "contributions": 6233,
     "prism_downloads": "250k+",
 }
@@ -95,6 +108,8 @@ RADIUS = 20
 # 846px column, so the displayed grid is 840px: four 210px columns with 16px gutters.
 SCALE = 0.85
 GRID, WIDE, COL = 988, 494, 247
+NARROW = 420  # single-column cards for phones
+STAT_NARROW = 182  # two of these fit side by side on a 360px phone
 
 
 def esc(s: str) -> str:
@@ -267,20 +282,30 @@ def rise_css(count: int, base_delay=0.05, step=0.1) -> str:
 
 # --------------------------------------------------------------------------- hero
 
-def hero(theme: str) -> str:
-    c = Card(theme, GRID, 260)
+HERO_LINE = "Flutter engineer and founder. Building edie, an AI video editor, at Leverage Life Labs."
+
+
+def hero(theme: str, narrow: bool = False) -> str:
+    """The narrow version is served to phones, where the wide one would shrink to unreadable text."""
+    lines = wrap(HERO_LINE, 400, 16, NARROW - 64 if narrow else 440)
+    shift = (len(lines) - 1) * 23
+    c = Card(theme, NARROW if narrow else GRID, 232 + shift)
     t = c.t
-    x = 40
-    c.text(x, 88, "Abhay Maurya", 40, 700, t["text"], tracking=-1.4, cls="r r1")
-    c.text(x, 120, "Flutter engineer and occasional designer, based in Bengaluru.", 16, 400, t["text2"], cls="r r2")
+    x = 32 if narrow else 40
+    c.text(x, 74, "Abhay Maurya", 40, 700, t["text"], tracking=-1.4, cls="r r1")
+    for i, line in enumerate(lines):
+        c.text(x, 108 + i * 23, line, 16, 400, t["text2"], cls="r r2")
+
+    c.text(x, 138 + shift, "Previously at CRED. Based in Bengaluru.", 14, 500, t["text"], cls="r r3")
 
     label = "Open to freelance and early-stage work"
     pw = FONTS.measure(label, 500, 13) + 28
-    c.add(f'<g class="r r3"><rect x="{x}" y="146" width="{pw:.0f}" height="30" rx="15" fill="{t["accent_soft"]}"/>')
-    c.text(x + 14, 166, label, 13, 500, t["accent_text"])
+    c.add(f'<g class="r r4"><rect x="{x}" y="{162 + shift}" width="{pw:.0f}" height="30" rx="15" fill="{t["accent_soft"]}"/>')
+    c.text(x + 14, 182 + shift, label, 13, 500, t["accent_text"])
     c.add("</g>")
-    c.text(x, 226, "Previously at CRED", 13, 500, t["text3"], cls="r r4")
     c.style(rise_css(4))
+    if narrow:
+        return c.render()
 
     # a fanned deck of three cards: the recurring object in the work (cards, sheets, tiles)
     hi = "#ffffff" if theme == "dark" else "#4a4a52"
@@ -316,11 +341,11 @@ def hero(theme: str) -> str:
 
 # --------------------------------------------------------------------------- proof tiles
 
-def stat(theme: str, value: str, label: str, index: int) -> str:
-    c = Card(theme, COL, 128)
+def stat(theme: str, value: str, label: str, index: int, narrow: bool = False) -> str:
+    c = Card(theme, STAT_NARROW if narrow else COL, 128)
     t = c.t
-    size, weight = 34, 700
-    x, y = 24, 70
+    size, weight = (29, 700) if narrow else (34, 700)
+    x, y = 20 if narrow else 24, 70
     L = 44  # roll pitch
     colw = FONTS.digit_advance(weight, size)
     delay = 0.1 + index * 0.12
@@ -340,7 +365,7 @@ def stat(theme: str, value: str, label: str, index: int) -> str:
         else:
             c.text(x, y, ch, size, weight, t["text"])
             x += FONTS.measure(ch, weight, size)
-    c.text(24, 98, label, 13, 400, t["text2"])
+    c.text(20 if narrow else 24, 98, label, 13, 400, t["text2"])
     return c.render()
 
 
@@ -374,8 +399,8 @@ def edie_motif(c: Card, w: int):
     rows = [y + 20, y + 46, y + 72]
     for ry in rows:
         c.add(f'<rect x="{x + 16}" y="{ry}" width="{mw - 32}" height="18" rx="5" fill="{lane}"/>')
-    clips = [(0, 0, 150, False), (0, 164, 96, False), (0, 274, 190, True),
-             (1, 30, 130, False), (1, 174, 160, False), (1, 350, 110, False),
+    clips = [(0, 0, 150, False), (0, 164, 96, False), (0, 274, 156, True),
+             (1, 30, 130, False), (1, 174, 160, False), (1, 350, 80, False),
              (2, 0, 110, True), (2, 126, 70, False), (2, 212, 220, False)]
     for row, start, width, accent in clips:
         fill = t["accent"] if accent else clip_fill
@@ -401,8 +426,8 @@ def splitfast_motif(c: Card, w: int):
     t = c.t
     cid, x, y, mw, mh = motif_area(c, w)
     c.add(f'<g clip-path="url(#{cid})"><rect x="{x}" y="{y}" width="{mw}" height="{mh}" fill="{t["tile"]}"/>')
-    bx, by = x + (mw - 204) / 2, y + 28
-    segs = [(0, 84, t["accent"]), (88, 56, t["tile3"]), (148, 56, t["tile3"])]
+    bx, by = x + (mw - 168) / 2, y + 28
+    segs = [(0, 68, t["accent"]), (72, 46, t["tile3"]), (122, 46, t["tile3"])]
     for i, (sx, sw, fill) in enumerate(segs):
         c.add(f'<g class="s s{i + 1}"><rect x="{bx + sx}" y="{by}" width="{sw}" height="26" rx="13" fill="{fill}"/>'
               f'<circle cx="{bx + sx + sw / 2}" cy="{by + 54}" r="9" fill="{fill}" class="av"/></g>')
@@ -422,7 +447,7 @@ def fluttertune_motif(c: Card, w: int):
     cid, x, y, mw, mh = motif_area(c, w)
     c.add(f'<g clip-path="url(#{cid})"><rect x="{x}" y="{y}" width="{mw}" height="{mh}" fill="{t["tile"]}"/>')
     rnd = random.Random(7)
-    n = 22
+    n = 19
     bw, gap = 6, 4
     bx = x + (mw - (n * (bw + gap) - gap)) / 2
     base = y + mh - 16
@@ -475,7 +500,7 @@ def turnitgenz_motif(c: Card, w: int):
     cid, x, y, mw, mh = motif_area(c, w)
     c.add(f'<g clip-path="url(#{cid})"><rect x="{x}" y="{y}" width="{mw}" height="{mh}" fill="{t["tile"]}"/>')
     cx, cy = x + mw / 2, y + mh / 2 + 6
-    c.text(cx, cy, "That was genuinely impressive.", 15, 500, t["text2"], anchor="middle", cls="t1")
+    c.text(cx, cy, "That was genuinely impressive.", 13, 500, t["text2"], anchor="middle", cls="t1")
     c.text(cx, cy, "it's giving main character", 16, 600, t["accent_text"], anchor="middle", cls="t2")
     c.add("</g>")
     c.style(
@@ -486,8 +511,7 @@ def turnitgenz_motif(c: Card, w: int):
     )
 
 
-def product(theme: str, key: str, name: str, desc: str, domain: str, wide: bool = False) -> str:
-    w = WIDE if wide else COL
+def product(theme: str, key: str, name: str, desc: str, domain: str, w: int) -> str:
     c = Card(theme, w, 256)
     {"edie": edie_motif, "splitfast": splitfast_motif, "fluttertune": fluttertune_motif,
      "croomfs": croomfs_motif, "turnitgenz": turnitgenz_motif, "hashstudios": hash_motif}[key](c, w)
@@ -510,7 +534,7 @@ def hash_motif(c: Card, w: int):
     # three app tiles: the studio's output, shipping one after another
     c.style(".tl{transform-box:fill-box;transform-origin:center;animation:pop 7s $SPRING infinite}")
     for i, fill in enumerate((t["tile3"], t["tile2"], t["accent"])):
-        tx = x + 150 + i * 64
+        tx = x + mw - 36 - 48 - (2 - i) * 64
         c.add(f'<g class="tl t{i}"><rect x="{tx}" y="{y + 30}" width="48" height="48" rx="13" fill="{fill}"/></g>')
         c.style(".t%d{animation-delay:%.2fs}" % (i, 0.9 + i * 0.28))
     c.style("@keyframes pop{0%{transform:scale(0);opacity:0}12%,78%{transform:scale(1);opacity:1}88%,100%{transform:scale(0);opacity:0}}")
@@ -713,6 +737,139 @@ def package(theme: str, key: str, name: str, desc: str, version: str | None) -> 
     return c.render()
 
 
+# --------------------------------------------------------------------------- open source cards
+
+def m_prism(c: Card):
+    """A wall of wallpapers, each one lighting up in turn."""
+    t = c.t
+    x, y, w, h = pkg_area(c)
+    for i in range(5):
+        px, py = x + 18 + i * 37, y + (14 if i % 2 else 24)
+        c.add(f'<rect x="{px}" y="{py}" width="29" height="52" rx="7" fill="{t["tile3"]}"/>'
+              f'<g class="wp" style="animation-delay:{i * 1.2 - 6:.1f}s"><rect x="{px}" y="{py}" width="29" height="52" rx="7" fill="{t["accent"]}"/>'
+              f'<circle cx="{px + 19}" cy="{py + 14}" r="4" fill="{t["on_accent"]}" fill-opacity=".45"/>'
+              f'<path d="M{px + 4},{py + 42} l8,-13 6,8 3,-4 4,9 z" fill="{t["on_accent"]}" fill-opacity=".45"/></g>')
+    c.add("</g>")
+    c.style(".wp{animation:wp 6s $INOUT infinite}@keyframes wp{0%,18%{opacity:1}26%,92%{opacity:0}100%{opacity:1}}")
+
+
+def m_odin(c: Card):
+    """A locked file crossing from one device to another."""
+    t = c.t
+    x, y, w, h = pkg_area(c)
+    my = y + h / 2
+    c.add(f'<line x1="{x + 52}" y1="{my}" x2="{x + w - 52}" y2="{my}" stroke="{t["text3"]}" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7"/>')
+    for px in (x + 22, x + w - 50):
+        c.add(f'<rect x="{px}" y="{my - 24}" width="28" height="48" rx="7" fill="{t["tile3"]}"/>'
+              f'<rect x="{px + 9}" y="{my + 16}" width="10" height="2.5" rx="1.25" fill="{t["text3"]}"/>')
+    c.add(f'<g transform="translate({x + 36},{my})"><g class="file"><rect x="-13" y="-13" width="26" height="26" rx="8" fill="{t["accent"]}"/>'
+          f'<rect x="-6" y="-2" width="12" height="9" rx="2" fill="{t["on_accent"]}"/>'
+          f'<path d="M-3.5,-2 v-2.5 a3.5,3.5 0 0 1 7,0 v2.5" fill="none" stroke="{t["on_accent"]}" stroke-width="1.8"/></g></g></g>')
+    c.style(".file{animation:send 5s $INOUT infinite}"
+            "@keyframes send{0%%,14%%{transform:none;opacity:1}54%%,84%%{transform:translateX(%dpx);opacity:1}92%%{transform:translateX(%dpx);opacity:0}93%%{transform:none;opacity:0}100%%{transform:none;opacity:1}}" % (w - 72, w - 72))
+
+
+def m_elearn(c: Card):
+    """A lesson: the play button, and the progress bar filling."""
+    t = c.t
+    x, y, w, h = pkg_area(c)
+    fx = x + 24
+    c.add(f'<rect x="{fx}" y="{y + 14}" width="84" height="56" rx="9" fill="{t["tile3"]}"/>'
+          f'<path d="M{fx + 36},{y + 32} l14,8 -14,8 z" fill="{t["accent"]}" stroke="{t["accent"]}" stroke-width="2" stroke-linejoin="round"/>'
+          f'<rect x="{fx + 10}" y="{y + 58}" width="64" height="4" rx="2" fill="{t["tile3"]}"/>'
+          f'<rect class="pr" x="{fx + 10}" y="{y + 58}" width="64" height="4" rx="2" fill="{t["accent"]}"/>')
+    for i in range(3):
+        ry = y + 23 + i * 19
+        c.add(f'<circle cx="{fx + 102}" cy="{ry}" r="5" fill="{t["tile3"]}"/>'
+              f'<circle class="ls ls{i}" cx="{fx + 102}" cy="{ry}" r="5" fill="{t["accent"]}"/>'
+              f'<rect x="{fx + 114}" y="{ry - 3}" width="{(48, 36, 42)[i]}" height="6" rx="3" fill="{t["tile3"]}"/>')
+        a = 22 + i * 24
+        c.style("@keyframes ls%d{0%%,%d%%{opacity:0}%d%%,92%%{opacity:1}100%%{opacity:0}}.ls%d{animation-name:ls%d}" % (i, a, a + 3, i, i))
+    c.add("</g>")
+    c.style(".ls{animation:6s linear infinite}.pr{transform-box:fill-box;transform-origin:0 50%;animation:pr 6s linear infinite}"
+            "@keyframes pr{0%{transform:scaleX(0);opacity:1}72%,92%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}")
+
+
+def m_codeturtle(c: Card):
+    """A diff being read line by line, then approved."""
+    t = c.t
+    x, y, w, h = pkg_area(c)
+    for i, (ind, lw) in enumerate(((0, 92), (12, 70), (12, 104), (0, 56))):
+        ly = y + 16 + i * 15
+        c.add(f'<rect x="{x + 20}" y="{ly}" width="4" height="7" rx="2" fill="{t["text3"]}"/>'
+              f'<rect x="{x + 32 + ind}" y="{ly}" width="{lw}" height="7" rx="3.5" fill="{t["tile3"]}"/>')
+    c.add(f'<rect class="rd" x="{x + 14}" y="{y + 12}" width="{w - 28}" height="15" rx="5" fill="{t["accent_soft"]}"/>')
+    kx, ky = x + w - 36, y + h - 26
+    c.add(f'<g class="ok"><circle cx="{kx}" cy="{ky}" r="14" fill="{t["accent"]}"/>'
+          f'<path d="M{kx - 6},{ky} l4.5,4.5 8,-9" fill="none" stroke="{t["on_accent"]}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g>')
+    c.style(".rd{animation:rd 6s $INOUT infinite}"
+            "@keyframes rd{0%,8%{transform:none;opacity:1}18%,24%{transform:translateY(15px)}34%,40%{transform:translateY(30px)}50%,54%{transform:translateY(45px);opacity:1}60%,96%{transform:translateY(45px);opacity:0}97%{transform:none;opacity:0}100%{transform:none;opacity:1}}"
+            ".ok{transform-box:fill-box;transform-origin:center;animation:ok 6s $SPRING infinite}"
+            "@keyframes ok{0%,54%{transform:scale(0);opacity:0}64%,92%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}")
+
+
+OSS_MOTIFS = {"prism": m_prism, "odin": m_odin, "elearn": m_elearn, "codeturtle": m_codeturtle}
+
+
+def open_source(theme: str, key: str, name: str, desc: str, stars: int) -> str:
+    c = Card(theme, COL, 196)
+    t = c.t
+    OSS_MOTIFS[key](c)
+    c.text(24, 128, name, 14, 600, t["text"], tracking=-0.2)
+    if stars >= MIN_STARS:
+        label = f"{stars:,}"
+        right = COL - 24
+        tx = right - FONTS.measure(label, 500, 12)
+        c.add(f'<path transform="translate({tx - 10:.1f},123.5) scale(.58)" fill="{t["text2"]}" '
+              'd="M0,-10 L2.9,-3.6 9.8,-3 4.6,1.6 6.2,8.4 0,4.8 -6.2,8.4 -4.6,1.6 -9.8,-3 -2.9,-3.6z"/>')
+        c.text(right, 128, label, 12, 500, t["text2"], anchor="end")
+    for i, line in enumerate(wrap(desc, 400, 12, COL - 48, max_lines=2)):
+        c.text(24, 149 + i * 17, line, 12, 400, t["text2"])
+    return c.render()
+
+
+# --------------------------------------------------------------------------- activity
+
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def activity(theme: str, live: dict, narrow: bool = False) -> str:
+    """Contributions per week for the last 26 weeks. `weeks` is a list of [first day, total]."""
+    weeks = live["weeks"][-26:]
+    c = Card(theme, NARROW if narrow else GRID, 272)
+    t = c.t
+    x = 28 if narrow else 40
+    inner = c.w - 2 * x
+    best = max((n for _, n in weeks), default=0)
+    metrics = [(f"{live['contributions']:,}", "in the last year"),
+               (f"{live['longest_streak']:,} days", "longest streak"),
+               (f"{live['current_streak']:,} days", "current streak")]
+    step = inner / 3 if narrow else 160
+    for i, (value, label) in enumerate(metrics):
+        c.text(x + i * step, 62, value, 26, 700, t["text"], tracking=-0.6, cls=f"r r{i + 1}")
+        c.text(x + i * step, 82, label, 13, 400, t["text2"], cls=f"r r{i + 1}")
+    c.style(rise_css(3))
+    if not narrow:
+        c.text(c.w - x, 82, "Contributions per week, last 6 months", 13, 400, t["text2"], anchor="end")
+    base, top = 228, 128
+    pitch = inner / max(len(weeks), 1)
+    bw = pitch * 0.66
+    c.style(".w{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s $OUT both}@keyframes grow{from{transform:scaleY(0)}to{transform:none}}")
+    last_label = -99.0
+    for i, (day, n) in enumerate(weeks):
+        bh = max(3, (base - top) * n / best) if best else 3
+        bx = x + i * pitch
+        fill = t["accent"] if n and n == best else t["tile3"]
+        c.add(f'<rect class="w" style="animation-delay:{.2 + i * .012:.2f}s" x="{bx:.1f}" y="{base - bh:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="{min(3, bh / 2):.1f}" fill="{fill}"/>')
+        if n and n == best:
+            c.text(f"{bx + bw / 2:.1f}", f"{base - bh - 7:.1f}", f"{n:,}", 11, 600, t["text"], anchor="middle", cls="r r3")
+        month = int(day[5:7]) - 1
+        if int(day[8:10]) <= 7 and bx - last_label > 34 and bx < c.w - x - 22:
+            c.text(f"{bx:.1f}", 248, MONTHS[month], 11, 400, t["text2"])
+            last_label = bx
+    return c.render()
+
+
 # --------------------------------------------------------------------------- link chips
 
 def chip(theme: str, label: str, primary: bool = False) -> str:
@@ -737,9 +894,20 @@ def fetch_json(url: str, headers: dict | None = None):
         return json.load(r)
 
 
+def streaks(days: list[int]) -> tuple[int, int]:
+    """(current, longest) runs of days with contributions. Today may still be empty without ending the run."""
+    run = longest = 0
+    for i, n in enumerate(days):
+        if n:
+            run += 1
+        elif i < len(days) - 1:
+            run = 0
+        longest = max(longest, run)
+    return run, longest
+
+
 def refresh_live() -> dict:
-    live = dict(DEFAULT_LIVE)
-    live["versions"] = {}
+    live = load_live()  # anything that fails to refresh keeps its last known value
     for key, name, _ in PACKAGES:
         try:
             live["versions"][name] = fetch_json(f"https://pub.dev/api/packages/{name}")["latest"]["version"]
@@ -747,17 +915,22 @@ def refresh_live() -> dict:
             print(f"warn: pub.dev {name}: {e}", file=sys.stderr)
     token = os.environ.get("GITHUB_TOKEN")
     gh_headers = {"Authorization": f"Bearer {token}"} if token else {}
-    try:
-        live["prism_stars"] = fetch_json("https://api.github.com/repos/Hash-Studios/Prism", gh_headers)["stargazers_count"]
-    except Exception as e:
-        print(f"warn: prism stars: {e}", file=sys.stderr)
+    for _, repo, _, _ in OPEN_SOURCE:
+        try:
+            live["stars"][repo] = fetch_json(f"https://api.github.com/repos/{repo}", gh_headers)["stargazers_count"]
+        except Exception as e:
+            print(f"warn: stars {repo}: {e}", file=sys.stderr)
     if token:
         try:
-            q = {"query": '{ user(login:"LiquidatorCoder"){ contributionsCollection { contributionCalendar { totalContributions } } } }'}
+            q = {"query": '{ user(login:"LiquidatorCoder"){ contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } } } }'}
             req = urllib.request.Request("https://api.github.com/graphql", data=json.dumps(q).encode(),
                                          headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "profile-cards"})
             with urllib.request.urlopen(req, timeout=20) as r:
-                live["contributions"] = json.load(r)["data"]["user"]["contributionsCollection"]["contributionCalendar"]["totalContributions"]
+                cal = json.load(r)["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+            live["contributions"] = cal["totalContributions"]
+            weeks = [w["contributionDays"] for w in cal["weeks"]]
+            live["weeks"] = [[w[0]["date"], sum(d["contributionCount"] for d in w)] for w in weeks]
+            live["current_streak"], live["longest_streak"] = streaks([d["contributionCount"] for w in weeks for d in w])
         except Exception as e:
             print(f"warn: contributions: {e}", file=sys.stderr)
     LIVE_FILE.write_text(json.dumps(live, indent=2) + "\n")
@@ -766,8 +939,8 @@ def refresh_live() -> dict:
 
 def load_live() -> dict:
     if LIVE_FILE.exists():
-        return {**DEFAULT_LIVE, **json.loads(LIVE_FILE.read_text())}
-    return dict(DEFAULT_LIVE)
+        return {**copy.deepcopy(DEFAULT_LIVE), **json.loads(LIVE_FILE.read_text())}
+    return copy.deepcopy(DEFAULT_LIVE)
 
 
 def fmt_contributions(n: int) -> str:
@@ -787,16 +960,24 @@ def build(live: dict):
 
     for theme in THEMES:
         out("hero", theme, hero(theme))
+        out("hero-narrow", theme, hero(theme, narrow=True))
+        out("activity", theme, activity(theme, live))
+        out("activity-narrow", theme, activity(theme, live, narrow=True))
+        for key, repo, name, desc in OPEN_SOURCE:
+            out(f"oss-{key}", theme, open_source(theme, key, name, desc, live["stars"].get(repo, 0)))
         stats = [
             (live["prism_downloads"], "downloads on Prism"),
-            (f"{live['prism_stars']:,}", "GitHub stars on Prism"),
+            (f"{sum(live['stars'].get(repo, 0) for _, repo, _, _ in OPEN_SOURCE):,}", "stars on open source"),
             (fmt_contributions(live["contributions"]), "contributions last year"),
             (str(len(PACKAGES)), "packages on pub.dev"),
         ]
         for i, (value, label) in enumerate(stats):
             out(f"stat-{i + 1}", theme, stat(theme, value, label, i))
+            out(f"stat-{i + 1}-narrow", theme, stat(theme, value, label, i, narrow=True))
         for key, name, desc, domain, _ in PRODUCTS:
-            out(f"product-{key}", theme, product(theme, key, name, desc, domain, wide=(key in WIDE_PRODUCTS)))
+            out(f"product-{key}", theme, product(theme, key, name, desc, domain, WIDE if key in WIDE_PRODUCTS else COL))
+            if key not in WIDE_PRODUCTS:
+                out(f"product-{key}-narrow", theme, product(theme, key, name, desc, domain, NARROW))
         for key, name, desc in PACKAGES:
             out(f"pkg-{key}", theme, package(theme, key, name, desc, live["versions"].get(name)))
         for label, primary in (("Portfolio", False), ("LinkedIn", False), ("X", False), ("Contact", True)):
